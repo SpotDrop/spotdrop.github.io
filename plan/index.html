@@ -107,6 +107,15 @@ function element(tag, attributes, ...children) {
   return node;
 }
 
+// "Sat 5 Dec, 8 pm", in London time.
+function planWhen(at) {
+  const date = new Date(at);
+  const day = date.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' });
+  const time = date.toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true })
+    .replace(':00', '').replace(/\s/g, ' ').toLowerCase();
+  return day + ', ' + time;
+}
+
 function spotName(spot) { return spot.name || 'A Spot'; }
 function mapsLink(spot) {
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot.name || 'Restaurant')
@@ -172,6 +181,7 @@ function render() {
   const open = plan.status === 'open';
   const parts = [
     element('h1', {}, plan.title),
+    plan.plan_at ? element('p', { style: 'margin:0;font-weight:800;color:var(--accent)' }, planWhen(plan.plan_at)) : null,
     element('p', { class: 'muted' }, (plan.leader ? plan.leader + '’s plan' : 'Group plan') + ' · ' + voted + ' of ' + plan.people.length + ' voted'),
   ];
   const winner = plan.picked_venue && plan.spots.find(spot => spot.venue_id === plan.picked_venue);
