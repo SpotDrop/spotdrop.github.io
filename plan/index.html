@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group plan · SpotDrop</title>
+<meta name="description" content="Vote on where to go. A group plan from SpotDrop.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<style>
+  :root { --bg: #fff8f2; --fg: #241e1c; --muted: #655c58; --accent: #c91d46; --card: #ffffff; --line: #eadfd8; --yes: #1f8a4c; --no: #d92d20; --track: #f6eee8; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1d1816; --fg: #f4ebe6; --muted: #b9aca5; --accent: #ff7a93; --card: #26201d; --line: #3a312d; --yes: #4cc27f; --no: #ff6b5e; --track: #3a312d; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 30rem; margin: 0 auto; padding: 28px 16px 64px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  header img { width: 36px; height: 36px; border-radius: 9px; }
+  header span { font-weight: 800; }
+  h1 { font-size: 1.9rem; line-height: 1.15; margin: 0 0 4px; overflow-wrap: anywhere; }
+  h2 { font-size: 1.1rem; margin: 28px 0 10px; }
+  .muted { color: var(--muted); }
+  .small { font-size: .9rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .winner { margin-top: 18px; border-color: var(--accent); }
+  .winner strong { color: var(--accent); font-size: 1.3rem; }
+  button, .button { font: inherit; font-weight: 800; border: 0; border-radius: 999px; min-height: 48px; padding: 0 22px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .primary { background: var(--accent); color: #fff; width: 100%; }
+  .secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); width: 100%; }
+  button:disabled { opacity: .5; cursor: default; }
+  input { font: inherit; width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); padding: 0 14px; background: var(--card); color: var(--fg); margin: 8px 0 12px; }
+  .stack > * + * { margin-top: 10px; }
+  .deck { margin-top: 18px; touch-action: pan-y; }
+  .spot { transition: transform .2s ease, opacity .2s ease; }
+  .spot .category { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .spot .name { font-size: 1.4rem; font-weight: 800; margin: 4px 0 2px; overflow-wrap: anywhere; }
+  .count { text-align: center; margin-bottom: 8px; }
+  .votes { display: flex; justify-content: center; gap: 36px; margin-top: 16px; }
+  .vote { width: 68px; height: 68px; border-radius: 50%; font-size: 1.8rem; padding: 0; }
+  .vote.no { background: var(--card); color: var(--no); border: 1px solid var(--line); }
+  .vote.yes { background: var(--yes); color: #fff; }
+  .row { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .row-name { font-weight: 800; overflow-wrap: anywhere; }
+  .track { height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; margin: 8px 0 6px; }
+  .fill { height: 100%; background: var(--accent); border-radius: 5px; }
+  .mine { display: flex; gap: 6px; align-items: center; }
+  .chip { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: .95rem; }
+  .chip.on-yes { background: var(--yes); border-color: var(--yes); color: #fff; }
+  .chip.on-no { background: var(--no); border-color: var(--no); color: #fff; }
+  .people { display: flex; flex-wrap: wrap; gap: 8px; }
+  .person { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px; font-size: .95rem; }
+  .person.done::after { content: " ✓"; color: var(--yes); font-weight: 800; }
+  .error { color: var(--no); }
+  a { color: var(--accent); }
+  footer { margin-top: 40px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="../icon.png" alt=""><span>SpotDrop</span></header>
+  <div id="app"><p class="muted">Loading the plan…</p></div>
+  <footer class="muted">
+    A group plan from <a href="../">SpotDrop</a>, an iPhone app for London’s best places to eat and drink, through friends.
+    <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a>
+  </footer>
+</main>
+<script>
+// Group plans without the app (see supabase/migrations/20261201120000_group_plans.sql in the app repo). The page only
+// uses three server functions open to everyone with the link: read the plan, join with a first name, and vote.
+const projectUrl = 'https://nwfalmnlkmoxodhzhwgh.supabase.co';
+// The project's publishable key (safe to publish: the server's rules decide what it can do).
+const publishableKey = 'SPOTDROP_PUBLISHABLE_KEY';
+const categoryLabels = { restaurant: 'Restaurant', coffee: 'Café', bakery: 'Bakery', pub: 'Pub', bar: 'Bar', dessert: 'Dessert' };
+
+const key = (new URLSearchParams(location.search).get('k') || '').toLowerCase();
+const storageKey = 'spotdrop.plan.' + key;
+let guestKey = null;
+try { guestKey = localStorage.getItem(storageKey); } catch (error) { /* private browsing: votes still work for this visit */ }
+let plan = null;
+let busy = false;
+let message = '';
+const app = document.getElementById('app');
+
+async function rpc(name, args) {
+  const response = await fetch(projectUrl + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  const text = await response.text();
+  const body = text ? JSON.parse(text) : null;
+  if (!response.ok) throw new Error((body && body.message) || 'Request failed');
+  return body;
+}
+
+function element(tag, attributes, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes || {})) {
+    if (name === 'onclick') node.addEventListener('click', value);
+    else if (name === 'class') node.className = value;
+    else if (value !== undefined && value !== null && value !== false) node.setAttribute(name, value === true ? '' : value);
+  }
+  for (const child of children.flat()) if (child !== null && child !== undefined && child !== false) {
+    node.append(typeof child === 'string' || typeof child === 'number' ? String(child) : child);
+  }
+  return node;
+}
+
+function spotName(spot) { return spot.name || 'A Spot'; }
+function mapsLink(spot) {
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot.name || 'Restaurant')
+    + '&query_place_id=' + encodeURIComponent(spot.place_id);
+}
+
+async function load() {
+  try {
+    plan = await rpc('spotdrop_plan_public', { key, guest: guestKey });
+  } catch (error) {
+    if (!plan) { app.replaceChildren(element('p', { class: 'error' }, 'Couldn’t load the plan. Check your connection and refresh.')); }
+    return;
+  }
+  // A key from a removed guest no longer counts.
+  if (plan && guestKey && !plan.me) {
+    guestKey = null;
+    try { localStorage.removeItem(storageKey); } catch (error) {}
+  }
+  render();
+}
+
+async function join(event) {
+  event.preventDefault();
+  const name = document.getElementById('name').value.trim();
+  if (!name || busy) return;
+  busy = true; message = ''; render();
+  try {
+    guestKey = await rpc('spotdrop_plan_guest_join', { key, guest_name: name });
+    try { localStorage.setItem(storageKey, guestKey); } catch (error) {}
+  } catch (error) {
+    message = /full/.test(error.message) ? 'This plan already has 8 people.' : /closed/.test(error.message) ? 'Voting has closed.' : 'Couldn’t join. Try again.';
+  }
+  busy = false;
+  await load();
+}
+
+async function vote(spot, yes) {
+  if (busy) return;
+  busy = true; message = '';
+  spot.my_vote = yes;
+  render();
+  try {
+    await rpc('spotdrop_plan_guest_vote', { key, guest: guestKey, venue: spot.venue_id, yes });
+  } catch (error) {
+    message = 'Couldn’t save your vote. Try again.';
+  }
+  busy = false;
+  await load();
+}
+
+function openInApp() {
+  return element('a', { class: 'button secondary', href: 'spotdrop://plan/' + key }, 'Have SpotDrop? Open in the app');
+}
+
+function render() {
+  if (!key || !plan) {
+    app.replaceChildren(element('h1', {}, 'Plan not found'),
+      element('p', { class: 'muted' }, 'This link doesn’t work any more. The plan may have been cancelled.'));
+    return;
+  }
+  const total = plan.spots.length;
+  const voted = plan.people.filter(person => person.voted).length;
+  const open = plan.status === 'open';
+  const parts = [
+    element('h1', {}, plan.title),
+    element('p', { class: 'muted' }, (plan.leader ? plan.leader + '’s plan' : 'Group plan') + ' · ' + voted + ' of ' + plan.people.length + ' voted'),
+  ];
+  const winner = plan.picked_venue && plan.spots.find(spot => spot.venue_id === plan.picked_venue);
+  if (winner) {
+    parts.push(element('div', { class: 'card winner stack' },
+      element('div', {}, '🎉 It’s ', element('strong', {}, spotName(winner)), '!'),
+      winner.address ? element('div', { class: 'muted small' }, winner.address) : null,
+      element('a', { href: mapsLink(winner), target: '_blank', rel: 'noopener' }, 'See it on Google Maps')));
+  }
+  if (message) parts.push(element('p', { class: 'error', role: 'alert' }, message));
+
+  const toVote = open && plan.me ? plan.spots.filter(spot => spot.my_vote === null || spot.my_vote === undefined) : [];
+  if (open && !plan.me) {
+    if (plan.full) {
+      parts.push(element('p', { class: 'muted' }, 'This plan already has 8 people, so you can only look.'));
+    } else {
+      parts.push(element('form', { class: 'card stack' },
+        element('h2', { style: 'margin-top:0' }, 'Swipe on ' + total + ' Spots'),
+        element('label', { for: 'name', class: 'muted small' }, 'Your first name, so the group knows who voted'),
+        element('input', { id: 'name', maxlength: '30', autocomplete: 'given-name', required: true, placeholder: 'First name' }),
+        element('button', { class: 'primary', type: 'submit', disabled: busy }, busy ? 'Joining…' : 'Start voting'),
+        openInApp()));
+      app.replaceChildren(...parts);
+      app.querySelector('form').addEventListener('submit', join);
+      appendLists();
+      return;
+    }
+  }
+  if (toVote.length) {
+    const spot = toVote[0];
+    const card = element('div', { class: 'card spot' },
+      element('div', { class: 'category' }, categoryLabels[spot.category] || 'Spot'),
+      element('div', { class: 'name' }, spotName(spot)),
+      spot.address ? element('div', { class: 'muted small' }, spot.address) : null,
+      element('a', { class: 'small', href: mapsLink(spot), target: '_blank', rel: 'noopener' }, 'See it on Google Maps'));
+    attachSwipe(card, yes => vote(spot, yes));
+    parts.push(element('div', { class: 'deck' },
+      element('div', { class: 'count muted small' }, 'Spot ' + (total - toVote.length + 1) + ' of ' + total),
+      card,
+      element('div', { class: 'votes' },
+        element('button', { class: 'vote no', 'aria-label': 'No to ' + spotName(spot), disabled: busy, onclick: () => vote(spot, false) }, '✕'),
+        element('button', { class: 'vote yes', 'aria-label': 'Yes to ' + spotName(spot), disabled: busy, onclick: () => vote(spot, true) }, '✓')),
+      element('p', { class: 'muted small', style: 'text-align:center' }, 'Swipe right for yes, left for no')));
+  }
+  app.replaceChildren(...parts);
+  appendLists();
+}
+
+// The votes so far and who's in, under the voting card or the name form.
+function appendLists() {
+  const open = plan.status === 'open';
+  const people = plan.people.length;
+  const rows = plan.spots.map(spot => {
+    const mine = plan.me && open && spot.my_vote !== null && spot.my_vote !== undefined ? element('span', { class: 'mine' },
+      element('span', { class: 'muted small' }, 'You:'),
+      element('button', { class: 'chip' + (spot.my_vote === true ? ' on-yes' : ''), 'aria-label': 'Change my vote to yes', onclick: () => vote(spot, true) }, '✓'),
+      element('button', { class: 'chip' + (spot.my_vote === false ? ' on-no' : ''), 'aria-label': 'Change my vote to no', onclick: () => vote(spot, false) }, '✕')) : null;
+    return element('div', { class: 'row' },
+      element('div', { class: 'row-top' },
+        element('a', { class: 'row-name', href: mapsLink(spot), target: '_blank', rel: 'noopener' }, spotName(spot)),
+        plan.picked_venue === spot.venue_id ? element('strong', { style: 'color:var(--accent)' }, 'Picked') : null),
+      element('div', { class: 'track' }, element('div', { class: 'fill', style: 'width:' + Math.round(100 * Math.min(1, spot.yes / Math.max(1, people))) + '%' })),
+      element('div', { class: 'row-top' }, element('span', { class: 'muted small' }, spot.yes + ' yes · ' + spot.no + ' no'), mine));
+  });
+  app.append(element('h2', {}, open ? 'Votes so far' : 'Votes'), ...rows,
+    element('h2', {}, 'Who’s in'),
+    element('div', { class: 'people' }, plan.people.map(person =>
+      element('span', { class: 'person' + (person.voted ? ' done' : '') }, person.me ? 'You' : person.name))));
+  if (plan.me) app.append(element('p', { style: 'margin-top:24px' }, openInApp()));
+}
+
+// Drag the card sideways: past 110 pixels it counts as a vote.
+function attachSwipe(card, onVote) {
+  let startX = null;
+  card.addEventListener('pointerdown', event => { startX = event.clientX; card.style.transition = 'none'; });
+  card.addEventListener('pointermove', event => {
+    if (startX === null) return;
+    const dx = event.clientX - startX;
+    card.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 25 + 'deg)';
+  });
+  const end = event => {
+    if (startX === null) return;
+    const dx = event.clientX - startX;
+    startX = null;
+    card.style.transition = '';
+    if (Math.abs(dx) > 110) {
+      card.style.transform = 'translateX(' + (dx > 0 ? 600 : -600) + 'px)';
+      card.style.opacity = '0';
+      setTimeout(() => onVote(dx > 0), 180);
+    } else card.style.transform = '';
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+
+if (!publishableKey.startsWith('sb_publishable_')) {
+  app.replaceChildren(element('p', { class: 'muted' }, 'Group plans on the web are not switched on yet.'));
+} else if (!/^[0-9a-f]{32}$/.test(key)) {
+  render();
+} else {
+  load();
+  setInterval(() => { if (!document.hidden && !busy && document.activeElement?.id !== 'name') load(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+}
+</script>
+</body>
+</html>
