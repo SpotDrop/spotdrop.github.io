@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A plan on SpotDrop</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../share.css">
+</head>
+<body>
+<header class="top"><img src="../icon.png" alt=""><div><b>SpotDrop</b><small>Spots your friends love</small></div><a href="../">Get</a></header>
+<main id="content"><p class="state">Loading…</p></main>
+<div class="foot"><a id="get" href="../">Get SpotDrop</a><small>Free on iPhone</small></div>
+<script src="../share.js"></script>
+<script>
+// A shared plan (website/plan/?c=<code>): name, date, votes so far and the Spots, view only.
+var WHEN = { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Europe/London' };
+loadShare('plan', function (data) {
+  document.title = data.title + ' on SpotDrop';
+  var parts = [];
+  if (data.organiser) parts.push(el('p', { class: 'muted', text: data.organiser + ' invited you to a plan' }));
+  parts.push(el('h1', { text: data.title }));
+  parts.push(el('p', { class: 'when', text: new Date(data.at).toLocaleString('en-GB', WHEN).replace(',', ' ·') }));
+  if (data.status === 'cancelled') { parts.push(el('p', { class: 'muted', text: 'This plan was cancelled.' })); return parts; }
+  if (data.over) parts.push(el('p', { class: 'muted', text: 'This plan is over.' }));
+  else if (data.status === 'open') {
+    var closes = new Date(data.votesCloseAt);
+    parts.push(el('p', { class: 'muted', text: data.voted + ' of ' + data.people + ' voted'
+      + (closes > new Date() ? ' · Voting closes ' + closes.toLocaleString('en-GB', WHEN).replace(',', '') : '') }));
+  }
+  if (data.picked) {
+    parts.push(el('p', { class: 'winner', text: '🎉 It’s ' + (data.picked.name || 'picked') + '!' }));
+    parts.push(spotCard(data.picked));
+    if (data.spots.length) parts.push(el('h2', { text: 'Other Spots' }));
+  } else parts.push(el('h2', { text: 'Spots' }));
+  data.spots.forEach(function (spot) { parts.push(spotCard(spot, data.picked ? 0 : data.people)); });
+  if (data.status !== 'open' || data.over) setButton('Get SpotDrop');
+  return parts;
+});
+</script>
+</body>
+</html>

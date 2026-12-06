@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "949K9899BU.app.spotdrop.mobile",
+        "appIDs": ["949K9899BU.app.spotdrop.mobile"],
+        "paths": ["/spot/*", "/plan/*"],
+        "components": [
+          { "/": "/spot/*", "comment": "A shared Spot" },
+          { "/": "/plan/*", "comment": "A shared plan" }
+        ]
+      }
+    ]
+  }
+}
