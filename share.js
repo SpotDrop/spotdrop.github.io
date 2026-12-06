@@ -2,7 +2,7 @@
 // and draws it. View only (owner, 6 December 2026): voting or saving needs the app. Every text goes in as text.
 var SHARE_API = 'https://nwfalmnlkmoxodhzhwgh.supabase.co/functions/v1/share-page';
 // Where "Get SpotDrop" goes: the public TestFlight link until the App Store launch, then the App Store page.
-var GET_APP_URL = 'https://spotdrop.github.io/';
+var GET_APP_URL = 'https://testflight.apple.com/join/JKArkB2G';
 var CATEGORIES = { restaurant: 'Restaurant', coffee: 'Café', bakery: 'Bakery', dessert: 'Dessert', pub: 'Pub', bar: 'Bar' };
 
 function el(tag, attrs) {
