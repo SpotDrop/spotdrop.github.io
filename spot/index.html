@@ -10,24 +10,13 @@
 <link rel="stylesheet" href="../share.css">
 </head>
 <body>
-<header class="top"><img src="../icon.png" alt=""><div><b>SpotDrop</b><small>Spots your friends love</small></div><a href="../">Get</a></header>
+<header class="top"><img src="../icon.png" alt=""><div><b>SpotDrop</b><small>Spots your friends love</small></div><a class="get" href="../">Get</a></header>
 <main id="content"><p class="state">Loading…</p></main>
 <div class="foot"><a id="get" href="../">Get SpotDrop</a><small>Free on iPhone</small></div>
 <script src="../share.js"></script>
 <script>
-// A shared Spot (website/spot/?c=<code>): photo, name, area, chips and the sharer's own tip, if they recommended it.
-loadShare('spot', function (data) {
-  var spot = data.spot || {};
-  document.title = (spot.name || 'A Spot') + ' on SpotDrop';
-  var parts = [photo(spot, 'hero'), el('h1', { text: spot.name || 'A Spot' })];
-  if (spot.address) parts.push(el('p', { class: 'muted', text: spot.address }));
-  parts.push(chips(spot));
-  if (data.sharer) {
-    parts.push(el('h2', { text: data.tip ? data.sharer + ' recommends it' : data.sharer + ' shared this Spot' }));
-    if (data.tip) parts.push(el('div', { class: 'tip' }, el('b', { text: data.sharer + ' ' }), data.tip));
-  }
-  return parts.filter(Boolean);
-});
+// A shared Spot (spot/?c=<code>), or a Spot of a shared plan (spot/?c=<plan code>&v=<venue>), like the app's Spot page.
+loadShare('spot', spotPage);
 </script>
 </body>
 </html>
