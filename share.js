@@ -252,6 +252,16 @@ function setButton(text) {
   document.querySelector('.top .get').href = GET_APP_URL;
 }
 
+// SpotDrop is invite-only, and a shared link counts as an invite from whoever shared it (owner, 7 December 2026):
+// after installing, tapping Open in SpotDrop fills their code in. A link to this same site doesn't open apps from
+// Safari, so it uses the app's own spotdrop:// address.
+function showInvite(kind, inviteCode) {
+  var small = document.querySelector('.foot small');
+  small.replaceChildren(document.createTextNode('Then come back and tap '),
+    el('a', { class: 'open', href: 'spotdrop://' + kind + '?c=' + code(), text: 'Open in SpotDrop' }),
+    document.createTextNode(' · Invite code '), el('b', { text: inviteCode }));
+}
+
 function showState(text) {
   document.getElementById('content').replaceChildren(el('p', { class: 'state', text: text }));
 }
@@ -268,6 +278,7 @@ function loadShare(kind, draw) {
     if (!data || data.kind !== kind) throw new Error('not_found');
     var content = document.getElementById('content');
     content.replaceChildren.apply(content, draw(data).filter(Boolean));
+    if (data.inviteCode) showInvite(kind, data.inviteCode);
   }).catch(function (error) {
     showState(error.message === 'not_found' ? 'This link doesn’t work. Ask your friend to send it again.'
       : 'Couldn’t load this page. Check your connection and try again.');
