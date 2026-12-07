@@ -4,11 +4,27 @@
     "details": [
       {
         "appID": "949K9899BU.app.spotdrop.mobile",
-        "appIDs": ["949K9899BU.app.spotdrop.mobile"],
-        "paths": ["/spot/*", "/plan/*"],
+        "appIDs": [
+          "949K9899BU.app.spotdrop.mobile"
+        ],
+        "paths": [
+          "/spot/*",
+          "/plan/*",
+          "/invite/*"
+        ],
         "components": [
-          { "/": "/spot/*", "comment": "A shared Spot" },
-          { "/": "/plan/*", "comment": "A shared plan" }
+          {
+            "/": "/spot/*",
+            "comment": "A shared Spot"
+          },
+          {
+            "/": "/plan/*",
+            "comment": "A shared plan"
+          },
+          {
+            "/": "/invite/*",
+            "comment": "A personal invite"
+          }
         ]
       }
     ]

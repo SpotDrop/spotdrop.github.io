@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You're invited to SpotDrop</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../share.css?v=2">
+<style>
+/* The invite page (owner, 7 December 2026): who invited you, two steps, and the code. Kept short on purpose. */
+.invite { text-align: center; padding-top: 18px; }
+.invite .face { width: 96px; height: 96px; border-radius: 48px; border: 3px solid var(--pink); object-fit: cover; background: #e8b9a3;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: #7a4a36; }
+.invite h1 { font-size: 26px; margin: 14px 0 22px; }
+.step { display: flex; gap: 12px; align-items: flex-start; text-align: left; margin-top: 16px; }
+.step .n { flex: none; width: 26px; height: 26px; border-radius: 13px; background: var(--pink); color: #fff; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; font-size: 14px; margin-top: 1px; }
+.step div { flex: 1; }
+.step b { display: block; font-size: 17px; margin-bottom: 8px; }
+.btn { display: block; text-align: center; border-radius: 999px; padding: 13px; font-weight: 600; font-size: 17px; }
+.btn.main { background: var(--pink); color: #fff; }
+.btn.open { background: var(--card); color: var(--berry); border: 1px solid var(--line); }
+.code { margin-top: 22px; border: 2px dashed var(--pink); border-radius: 16px; padding: 10px; background: var(--card); }
+.code small { display: block; color: var(--muted); font-size: 13px; }
+.code strong { font-size: 28px; letter-spacing: 5px; }
+</style>
+</head>
+<body>
+<header class="top"><img src="../icon.png" alt=""><div><b>SpotDrop</b></div></header>
+<main id="content"><p class="state">Loading…</p></main>
+<script>
+// spotdrop.github.io/invite/?c=<code>. With SpotDrop installed, iPhones open this link in the app (Universal Links),
+// which fills the code in. Without it, this page: get SpotDrop, then come back and tap Open in SpotDrop. A tap on a
+// link to the same site doesn't open apps, so that button uses the app's own spotdrop:// address.
+var API = 'https://nwfalmnlkmoxodhzhwgh.supabase.co/functions/v1/share-page';
+// The public TestFlight link until the App Store launch (as GET_APP_URL in ../share.js).
+var GET_APP_URL = 'https://testflight.apple.com/join/JKArkB2G';
+var main = document.getElementById('content');
+var code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
+
+function el(tag, attrs, children) {
+  var node = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(function (key) {
+    if (key === 'text') node.textContent = attrs[key]; else node.setAttribute(key, attrs[key]);
+  });
+  (children || []).forEach(function (child) { node.appendChild(child); });
+  return node;
+}
+
+function show(data) {
+  document.title = data.name + ' invited you to SpotDrop';
+  var face = data.photo ? el('img', { class: 'face', src: data.photo, alt: '' })
+    : el('span', { class: 'face', text: (data.name || '?').charAt(0).toUpperCase() });
+  main.replaceChildren(el('section', { class: 'invite' }, [
+    face,
+    el('h1', { text: data.name + ' invited you to SpotDrop' }),
+    el('div', { class: 'step' }, [el('span', { class: 'n', text: '1' }), el('div', {}, [
+      el('b', { text: 'Get SpotDrop' }), el('a', { class: 'btn main', href: GET_APP_URL, text: 'Get SpotDrop' })])]),
+    el('div', { class: 'step' }, [el('span', { class: 'n', text: '2' }), el('div', {}, [
+      el('b', { text: 'Then come back and tap' }),
+      el('a', { class: 'btn open', href: 'spotdrop://invite?c=' + encodeURIComponent(data.code), text: 'Open in SpotDrop' })])]),
+    el('div', { class: 'code' }, [el('small', { text: 'Your invite code' }), el('strong', { text: data.code })]),
+  ]));
+}
+
+function fail() {
+  main.replaceChildren(el('p', { class: 'state', text: 'This invite link doesn’t work. Ask your friend to send it again.' }));
+}
+
+if (!/^[A-Z0-9]{6}$/.test(code)) fail();
+else fetch(API + '?i=' + encodeURIComponent(code)).then(function (response) {
+  if (!response.ok) throw new Error('not found');
+  return response.json();
+}).then(show, fail);
+</script>
+</body>
+</html>
