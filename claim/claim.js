@@ -347,7 +347,8 @@ function previewStep() {
       const { data: { session } } = await supabase.auth.getSession();
       const body = { name: p.name, address: p.address || undefined, phone: p.phone || undefined, cuisine: p.cuisine || undefined,
         hours: p.hours, openingPeriods: p.openingPeriods, pricePerHead: p.pricePerHead, booking: p.booking, menu: p.menu,
-        instagram: p.instagram, logo: p.logo, colour: p.colour, photos: p.photos.map(photo => ({ path: photo.path, tag: photo.tag })) };
+        instagram: p.instagram, logo: p.logo, colour: p.colour, photos: p.photos.map(photo => ({ path: photo.path, tag: photo.tag })),
+        ...await postcodeLocation(p.address) };
       const response = await fetch(API, { method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token, apikey: SUPABASE_KEY },
         body: JSON.stringify({ action: 'submit', place, page: body }) });
@@ -406,3 +407,17 @@ async function start() {
   render();
 }
 start();
+
+// Where the Spot is, from the postcode in its address (postcodes.io, free open UK data), so its pin in the app never
+// needs Google (owner, 17 December 2026). Nothing when the address has no postcode or the lookup fails.
+async function postcodeLocation(address) {
+  const match = (address || '').toUpperCase().match(/\b([A-Z]{1,2}[0-9][A-Z0-9]?)\s*([0-9][A-Z]{2})\b/);
+  if (!match) return {};
+  try {
+    const response = await fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(match[1] + match[2]));
+    const { result } = await response.json();
+    return typeof result?.latitude === 'number' ? { latitude: result.latitude, longitude: result.longitude } : {};
+  } catch {
+    return {};
+  }
+}
