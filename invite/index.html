@@ -3,41 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>You're invited to SpotDrop</title>
+<title>SpotDrop</title>
 <meta name="theme-color" content="#fff8f2">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon.png">
 <link rel="apple-touch-icon" href="../icon.png">
-<link rel="stylesheet" href="../share.css?v=5">
+<!-- spotdrop.github.io/invite/?c=<code>. With SpotDrop installed, iPhones open this link in the app (Universal Links),
+which fills the code in. Without it, straight to the App Store, no page of ours (owner, 23 December 2026): the
+message has the code and says to tap the link again after installing. -->
+<script>location.replace('https://apps.apple.com/app/id6835116579');</script>
+<noscript><meta http-equiv="refresh" content="0; url=https://apps.apple.com/app/id6835116579"></noscript>
+<style>body { background: #fff8f2; }</style>
 </head>
-<body class="loading">
-<header class="top"><img src="../icon.png" alt=""><b>SpotDrop</b><a class="get" href="../">Get the app</a></header>
-<div class="page">
-<div id="hero"></div>
-<main id="content"><div class="sk big"></div><div class="sk"></div><div class="sk box"></div></main>
-</div>
-<div class="foot"><a id="get" href="../">Get SpotDrop</a></div>
-<script src="../share.js?v=5"></script>
-<script>
-// spotdrop.github.io/invite/?c=<code>. With SpotDrop installed, iPhones open this link in the app (Universal Links),
-// which fills the code in. Without it, this page: get SpotDrop, then come back and tap Open in SpotDrop.
-(function () {
-  var invite = code().toUpperCase();
-  var fail = function () { showState('This invite link doesn’t work. Ask your friend to send it again.'); };
-  setButton('Get SpotDrop');
-  if (!/^[A-Z0-9]{6}$/.test(invite)) { fail(); return; }
-  fetch(SHARE_API + '?i=' + encodeURIComponent(invite)).then(function (response) {
-    if (!response.ok) throw new Error('not found');
-    return response.json();
-  }).then(function (data) {
-    document.title = data.name + ' invited you to SpotDrop';
-    document.getElementById('content').replaceChildren(
-      el('div', { class: 'welcome' }, face(data.photo, data.name), el('h1', { text: data.name + ' invited you to SpotDrop' }),
-        el('p', { text: 'See the places your friends love, all on one map.' })),
-      inviteCard(data.name, data.code, 'spotdrop://invite?c=' + encodeURIComponent(data.code)), aboutApp());
-    document.body.classList.remove('loading');
-  }).catch(fail);
-})();
-</script>
-</body>
+<body></body>
 </html>
