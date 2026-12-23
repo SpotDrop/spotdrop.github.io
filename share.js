@@ -2,8 +2,8 @@
 // and draws it like the app (owner, 7 December 2026). View only: voting or saving needs the app. Every text goes
 // in as text. The page never asks Google for anything; everything comes from what SpotDrop keeps.
 var SHARE_API = 'https://nwfalmnlkmoxodhzhwgh.supabase.co/functions/v1/share-page';
-// Where "Get SpotDrop" goes: the public TestFlight link until the App Store launch, then the App Store page.
-var GET_APP_URL = 'https://testflight.apple.com/join/JKArkB2G';
+// Where "Get SpotDrop" goes: the App Store page.
+var GET_APP_URL = 'https://apps.apple.com/app/id6835116579';
 // Category colours and names, as in src/SpotCard.tsx.
 var CATEGORIES = {
   restaurant: { label: 'Restaurant', color: '#197e81', tint: '#d7f1ee', icon: 'restaurant' },
@@ -141,7 +141,7 @@ function directionsUrl(spot) {
   return 'https://maps.apple.com/?q=' + encodeURIComponent(spot.name || 'Spot') + '&ll=' + spot.latitude + ',' + spot.longitude;
 }
 
-// The app's Spot page: header, Recommended by, photos, the four buttons, hours and price, a small map.
+// The app's Spot page: header, SpotDropped by, photos, the four buttons, hours and price, a small map.
 function spotPage(data) {
   var spot = data.spot || {};
   var parts = [];
@@ -164,9 +164,9 @@ function spotPage(data) {
   var others = Math.max(0, (spot.recommended || 0) - (data.sharerRecommends ? 1 : 0));
   var line = null;
   if (data.sharerRecommends && data.sharer) {
-    line = el('span', null, 'Recommended by ', el('b', { text: data.sharer }),
+    line = el('span', null, 'SpotDropped by ', el('b', { text: data.sharer }),
       others ? ' + ' + others + (others === 1 ? ' friend' : ' friends') : '');
-  } else if (others) line = el('span', { text: 'Recommended by ' + others + (others === 1 ? ' person' : ' people') + ' on SpotDrop' });
+  } else if (others) line = el('span', { text: 'SpotDropped by ' + others + (others === 1 ? ' person' : ' people') });
   if (line) {
     var pics = el('div', { class: 'pics' });
     if (data.sharerRecommends) pics.append(data.sharerPhoto ? el('img', { src: data.sharerPhoto, alt: '' }) : el('i'));
