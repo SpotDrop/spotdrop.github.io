@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>A plan on SpotDrop</title>
+<meta name="theme-color" content="#fff8f2">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon.png">
 <link rel="apple-touch-icon" href="../icon.png">
-<link rel="stylesheet" href="../share.css?v=3">
+<link rel="stylesheet" href="../share.css?v=5">
 </head>
-<body>
-<header class="top"><img src="../icon.png" alt=""><div><b>SpotDrop</b><small>Spots your friends love</small></div><a class="get" href="../">Get</a></header>
-<main id="content"><p class="state">Loading…</p></main>
-<div class="foot"><a id="get" href="../">Get SpotDrop</a><small>Free on iPhone</small></div>
-<script src="../share.js?v=4"></script>
+<body class="loading">
+<header class="top"><img src="../icon.png" alt=""><b>SpotDrop</b><a class="get" href="../">Get the app</a></header>
+<div class="page">
+<div id="hero"></div>
+<main id="content"><div class="sk big"></div><div class="sk"></div><div class="sk box"></div></main>
+</div>
+<div class="foot"><a id="get" href="../">Get SpotDrop</a></div>
+<script src="../share.js?v=5"></script>
 <script>
 // A shared plan (plan/?c=<code>), like the app's plan page: view only, voting is in the app.
 loadShare('plan', function (data) {
@@ -22,8 +26,8 @@ loadShare('plan', function (data) {
   var when = at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/London' })
     + ', ' + at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/London' });
   var parts = [];
-  if (data.sharer) parts.push(el('p', { class: 'invited', text: data.sharer + ' invited you' }));
   parts.push(el('h1', { text: data.title }), el('div', { class: 'when', text: when }));
+  hero(((data.picked && data.picked.photos) || []).slice(0, 1), (data.picked && data.picked.name) || '');
   var open = data.status === 'open' && !data.over;
   if (data.status === 'cancelled') {
     parts.push(el('div', { class: 'status', text: 'This plan was cancelled.' }));
@@ -35,15 +39,16 @@ loadShare('plan', function (data) {
     var hours = Math.ceil((new Date(data.votesCloseAt) - new Date()) / 3600000);
     parts.push(el('div', { class: 'status', text: hours > 0 ? 'Voting closes in ' + (hours > 48 ? Math.round(hours / 24) + ' days' : hours + 'h') : 'Voting has closed' }));
   }
-  var pics = el('div', { class: 'pics' });
-  for (var i = 0; i < Math.min(3, data.people); i++) pics.append(el('i'));
   var count = data.picked ? data.coming + ' of ' + data.people + ' coming' : data.voted + ' of ' + data.people + ' voted';
-  parts.push(el('div', { class: 'banner' }, pics,
-    el('div', null, el('b', { text: count }), data.organiser ? el('small', { text: 'Organised by ' + data.organiser }) : null)));
+  parts.push(banner(data.sharerPhoto, data.sharer, data.sharer ? data.sharer + ' invited you' : count,
+    [data.sharer ? count : '', data.organiser && data.organiser !== data.sharer ? 'Organised by ' + data.organiser : ''].filter(Boolean).join(' · ')));
   if (data.picked) {
-    parts.push(el('p', { class: 'winner', text: '🎉 It’s ' + (data.picked.name || 'picked') + '!' }));
-    parts.push(planCard(data.picked, false));
-  } else data.spots.forEach(function (spot) { parts.push(planCard(spot, open)); });
+    parts.push(el('h2', { text: data.over ? 'The Spot' : 'You’re going to' }));
+    parts.push(planCard(data.picked, false, true));
+  } else if (data.spots.length) {
+    parts.push(el('h2', { text: open ? 'Where should we go?' : 'The Spots' }));
+    data.spots.forEach(function (spot) { parts.push(planCard(spot, open)); });
+  }
   if (!open || data.picked) setButton('Get SpotDrop');
   return parts;
 });
