@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your page on SpotDrop</title>
+<meta name="theme-color" content="#fff8f2">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../share.css?v=5">
+<style>
+.today { display: inline-block; color: var(--berry); background: var(--soft); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+.steps { margin: 16px auto 0; padding-left: 20px; max-width: 320px; text-align: left; }
+.steps li + li { margin-top: 8px; }
+.steps b { letter-spacing: 1px; }
+.link { font-weight: 600; text-decoration: underline; }
+</style>
+</head>
+<body class="loading has-photo">
+<header class="top"><img src="../icon.png" alt=""><b>SpotDrop</b><a class="get" href="../">Get the app</a></header>
+<div class="page">
+<div id="hero"></div>
+<main id="content"><div class="sk big"></div><div class="sk"></div><div class="sk box"></div></main>
+</div>
+<div class="foot"><a id="get" href="../">Get SpotDrop</a></div>
+<script src="../share.js?v=6"></script>
+<script>
+// What a restaurant sees from our email (yourspot/?p=<Place ID>, owner 24 December 2026): its Spot page as it is
+// today, then how to claim it in the app with the code MYSPOT. Not a link the app opens, so it always shows here.
+var CLAIM_CODE = 'MYSPOT';
+function claimCard(name) {
+  var steps = el('ol', { class: 'steps' },
+    el('li', { text: 'Download SpotDrop on your iPhone.' }),
+    el('li', null, 'Enter the invite code ', el('b', { text: CLAIM_CODE }), '.'),
+    el('li', { text: 'Find ' + name + ' and claim it with your work email.' }));
+  return el('section', { class: 'invite-card' }, el('h2', { text: 'Make this page yours' }),
+    el('p', { text: 'Choose the photos, add your logo, and set your hours, price and booking link. It’s free.' }), steps,
+    el('a', { class: 'open', href: GET_APP_URL, text: 'Get SpotDrop' }),
+    el('small', null, 'Already have the app? ', el('a', { class: 'link', href: 'spotdrop://invite?c=' + CLAIM_CODE, text: 'Open SpotDrop' })));
+}
+(function () {
+  var place = new URLSearchParams(location.search).get('p') || '';
+  setButton('Get SpotDrop to claim it');
+  if (!/^[A-Za-z0-9_-]{1,255}$/.test(place)) { showState('This link doesn’t work. Reply to our email and we’ll send a new one.'); return; }
+  if (!appleBrowser) startHeic();
+  fetch(SHARE_API + '?p=' + place).then(function (response) {
+    if (response.status === 404) throw new Error('not_found');
+    if (!response.ok) throw new Error('failed');
+    return response.json();
+  }).then(function (data) {
+    var spot = data.spot, parts = spotPage(data);
+    document.title = spot.name + ' on SpotDrop';
+    if (!spot.claimed) parts.unshift(el('p', { class: 'today', text: 'Your page today' }));
+    if (!spot.claimed) parts.push(claimCard(spot.name));
+    setButton(spot.claimed ? 'Get SpotDrop' : 'Get SpotDrop to claim it');
+    parts.push(aboutApp());
+    var content = document.getElementById('content');
+    content.replaceChildren.apply(content, parts.filter(Boolean));
+    document.body.classList.remove('loading');
+  }).catch(function (error) {
+    showState(error.message === 'not_found' ? 'This link doesn’t work. Reply to our email and we’ll send a new one.'
+      : 'Oops, this page didn’t load. Check your connection and try again.');
+  });
+})();
+</script>
+</body>
+</html>
