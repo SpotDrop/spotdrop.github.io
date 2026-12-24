@@ -49,7 +49,9 @@ function claimCard(name) {
     if (!response.ok) throw new Error('failed');
     return response.json();
   }).then(function (data) {
-    var spot = data.spot, parts = spotPage(data);
+    var spot = data.spot;
+    spot.recommended = 0; // No "SpotDropped by N people" here (owner, 24 December 2026).
+    var parts = spotPage(data);
     document.title = spot.name + ' on SpotDrop';
     if (!spot.claimed) parts.unshift(el('p', { class: 'today', text: 'Your page today' }));
     if (!spot.claimed) parts.push(claimCard(spot.name));
