@@ -28,7 +28,7 @@ var SUBCATEGORIES = {
 };
 var MOODS = {
   date_night: ['Date night', 'heart'], groups: ['Groups', 'people'], lively: ['Lively', 'music'],
-  brunch: ['Brunch', 'sun'], lunch: ['Lunch', 'cutlery'], dinner: ['Dinner', 'moon'], drinks: ['Drinks', 'glass'],
+  brunch: ['Brunch', 'sun'], lunch: ['Lunch', 'bowl'], dinner: ['Dinner', 'dish'], drinks: ['Drinks', 'glass'],
   sharing_plates: ['Sharing plates', 'plates'],
 };
 
@@ -44,8 +44,8 @@ var ICONS = {
   heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" fill="currentColor"/>',
   sun: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="18" cy="16" r="3" fill="currentColor"/>',
-  cutlery: '<path d="M7 2v20M3 2v5a4 4 0 0 0 8 0V2M20 15V2a5 5 0 0 0-4 5v8h4zm0 0v7"/>',
-  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" fill="currentColor"/>',
+  bowl: '<path d="M2 11h20a10 8 0 0 1-6 7.5V21H8v-2.5A10 8 0 0 1 2 11z" fill="currentColor"/><path d="M13 8l4-6"/>',
+  dish: '<path d="M3 16a9 9 0 0 1 18 0z" fill="currentColor"/><path d="M2 20h20M12 4v3"/>',
   glass: '<path d="M8 22h8M12 15v7M7 2h10l1 7a6 6 0 0 1-12 0z"/>',
   plates: '<circle cx="12" cy="8" r="5.5"/><circle cx="8" cy="15" r="5.5"/><circle cx="16" cy="15" r="5.5"/>',
   people: '<circle cx="9" cy="7" r="4" fill="currentColor"/><path d="M1 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2" fill="currentColor"/><path d="M16 3.1a4 4 0 0 1 0 7.8M23 21v-2a4 4 0 0 0-3-3.9"/>',
