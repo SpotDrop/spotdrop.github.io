@@ -40,6 +40,7 @@ var ICONS = {
   instagram: '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>',
   pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" fill="currentColor"/>',
   sun: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -265,6 +266,12 @@ function spotPage(data) {
   button('Call', 'phone', spot.phone && 'tel:' + spot.phone.replace(/[^+\d]/g, ''));
   button('Instagram', 'instagram', spot.instagram && 'https://www.instagram.com/' + encodeURIComponent(spot.instagram) + '/');
   if (buttons.childNodes.length) parts.push(buttons);
+  // Booking is in the app: Book invites people to get SpotDrop (owner, 27 December 2026), never to the booking page.
+  if (spot.booking) {
+    var book = el('button', { class: 'book', type: 'button' }, icon('calendar'), 'Book a table');
+    book.addEventListener('click', function () { bookInApp(name, !!data.sharer); });
+    parts.push(book);
+  }
 
   var facts = el('div', { class: 'facts' });
   if (spot.address) facts.append(el('div', { class: 'fact' }, icon('pin'), el('span', { text: spot.address.replace(/, UK$/, '') })));
@@ -283,6 +290,20 @@ function spotPage(data) {
   if (facts.childNodes.length) parts.push(facts);
   setButton(data.plan ? 'Get SpotDrop to vote' : 'Get SpotDrop to save it');
   return parts;
+}
+
+// What Book opens: a panel that invites the person to get SpotDrop. A friend's link opens the app at this Spot.
+function bookInApp(name, shared) {
+  var panel = el('dialog', { class: 'book-panel', 'aria-label': 'Book in SpotDrop' });
+  var close = el('button', { class: 'later', type: 'button', text: 'Not now' });
+  close.addEventListener('click', function () { panel.close(); });
+  panel.addEventListener('click', function (event) { if (event.target === panel) panel.close(); });
+  panel.addEventListener('close', function () { panel.remove(); });
+  panel.append(el('h2', { text: 'Book ' + name + ' in SpotDrop' }),
+    el('p', { text: shared ? 'Get the app, then tap your friend’s link again to book a table.' : 'Get the app to book a table. It’s free on iPhone.' }),
+    el('a', { class: 'open', href: GET_APP_URL, text: 'Get SpotDrop' }), close);
+  document.body.append(panel);
+  panel.showModal();
 }
 
 // A Spot card of the plan page: photo, name, cuisine and price, and the votes. A tap opens the Spot's page.
