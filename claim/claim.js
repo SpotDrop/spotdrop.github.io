@@ -119,16 +119,6 @@ async function upload(blob, extension) {
   if (error) throw error;
   return path;
 }
-// The server cleans every logo (owner, 21 December 2026): see-through background, trimmed, one standard PNG. It answers
-// { path } or { problem, message } for a logo that is too small, on a busy background or all white.
-async function cleanLogo(path) {
-  const { data: { session } } = await supabase.auth.getSession();
-  const response = await fetch(API, { method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token, apikey: SUPABASE_KEY },
-    body: JSON.stringify({ action: 'logo', place, path }) }).catch(() => null);
-  const answer = response?.ok ? await response.json().catch(() => ({})) : {};
-  return answer.problem ? answer : { path: answer.path || path };
-}
 const publicUrl = path => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 
 // ---- the steps
@@ -257,35 +247,17 @@ function logoStep() {
   hex.addEventListener('input', () => setColour(hex.value));
   setColour(p.colour || '#F42E56');
   const next = cta('Next', () => go(5), !!p.logo);
-  // Removing the background is the default; the restaurant can keep its original.
-  const keepBox = el('input', { type: 'checkbox' });
-  keepBox.checked = !state.logoChoice || p.logo === state.logoChoice.clean;
-  const keep = el('label', { class: 'note' }, keepBox, ' Remove background');
-  keep.hidden = !state.logoChoice;
-  keepBox.addEventListener('change', () => {
-    p.logo = keepBox.checked ? state.logoChoice.clean : state.logoChoice.original;
-    box.replaceChildren(el('img', { src: publicUrl(p.logo), alt: '' }));
-  });
   picker.addEventListener('change', async () => {
     const file = picker.files[0];
     if (!file) return;
     error.textContent = '';
     box.textContent = 'Uploading…';
     try {
-      const { canvas, blob } = await resized(file, 1600, 'image/png');
-      const original = await upload(blob, 'png');
-      const cleaned = await cleanLogo(original);
-      if (cleaned.problem) {
-        box.textContent = 'Tap to add your logo';
-        error.textContent = cleaned.message;
-        return;
-      }
-      p.logo = cleaned.path;
-      state.logoChoice = cleaned.path === original ? null : { clean: cleaned.path, original };
+      const { canvas, blob } = await resized(file, 800, 'image/png');
+      p.logo = await upload(blob, 'png');
+      state.previews[p.logo] = URL.createObjectURL(blob);
       setColour(logoColour(canvas));
-      box.replaceChildren(el('img', { src: publicUrl(p.logo), alt: '' }));
-      keep.hidden = !state.logoChoice;
-      keepBox.checked = true;
+      box.replaceChildren(el('img', { src: state.previews[p.logo], alt: '' }));
       next.firstChild.disabled = false;
     } catch {
       box.textContent = 'Tap to add your logo';
@@ -293,8 +265,8 @@ function logoStep() {
     }
   });
   show(back(), progress(2),
-    el('h2', { text: 'Your logo' }), el('p', { class: 'sub', text: 'It replaces your name at the top of your page. Use it on a white or plain background, at least 600 pixels wide. We remove the background.' }),
-    box, picker, keep, error,
+    el('h2', { text: 'Your logo' }), el('p', { class: 'sub', text: 'It replaces your name at the top of your page.' }),
+    box, picker, error,
     el('h3', { text: 'Your colour', style: 'font-size:17px;font-weight:800;margin:20px 0 0' }),
     el('p', { class: 'sub', text: 'Taken from your logo. Change it if you like.' }),
     el('div', { class: 'swatches' }, colour, hex),
