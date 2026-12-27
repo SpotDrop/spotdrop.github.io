@@ -54,7 +54,10 @@ function hoursFromPeriods(periods) {
   for (const period of periods || []) {
     const day = Math.floor(period.opens / 1440) % 7;
     const at = minutes => TIMES[Math.round(((minutes % 1440) + 1440) % 1440 / 30) % 48];
-    days[day] = { closed: false, opens: at(period.opens), closes: period.closes === undefined ? '23:30' : at(period.closes) };
+    const opening = { opens: at(period.opens), closes: period.closes === undefined ? '23:30' : at(period.closes) };
+    // A second opening (dinner after lunch) is kept and shown; it is edited in the app (owner, 27 December 2026).
+    if (days[day].closed) days[day] = { closed: false, ...opening, more: [] };
+    else days[day].more.push(opening);
   }
   return days;
 }
@@ -63,11 +66,14 @@ function periodsAndText(days) {
   for (const [label, index] of DAYS) {
     const day = days[index];
     if (day.closed) { lines.push(label + ': Closed'); continue; }
-    const opens = index * 1440 + toMinutes(day.opens);
-    let closes = index * 1440 + toMinutes(day.closes);
-    if (closes <= opens) closes += 1440; // closes after midnight
-    periods.push({ opens, closes: closes % (7 * 1440) });
-    lines.push(label + ': ' + day.opens + '–' + day.closes);
+    const openings = [day, ...(day.more || [])];
+    for (const opening of openings) {
+      const opens = index * 1440 + toMinutes(opening.opens);
+      let closes = index * 1440 + toMinutes(opening.closes);
+      if (closes <= opens) closes += 1440; // closes after midnight
+      periods.push({ opens, closes: closes % (7 * 1440) });
+    }
+    lines.push(label + ': ' + openings.map(opening => opening.opens + '–' + opening.closes).join(', '));
   }
   return { openingPeriods: periods, hours: lines.join('\n') };
 }
@@ -112,6 +118,16 @@ async function upload(blob, extension) {
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type, upsert: false });
   if (error) throw error;
   return path;
+}
+// The server cleans every logo (owner, 21 December 2026): see-through background, trimmed, one standard PNG. It answers
+// { path } or { problem, message } for a logo that is too small, on a busy background or all white.
+async function cleanLogo(path) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const response = await fetch(API, { method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token, apikey: SUPABASE_KEY },
+    body: JSON.stringify({ action: 'logo', place, path }) }).catch(() => null);
+  const answer = response?.ok ? await response.json().catch(() => ({})) : {};
+  return answer.problem ? answer : { path: answer.path || path };
 }
 const publicUrl = path => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 
@@ -200,6 +216,7 @@ function basicsStep() {
       day.closed = event.target.checked; opens.disabled = closes.disabled = day.closed; } });
     opens.disabled = closes.disabled = day.closed;
     return el('div', { class: 'day' }, el('b', { text: label.slice(0, 3) }), opens, el('span', { text: '–' }), closes,
+      day.more?.length ? el('small', { text: '+ ' + day.more.map(opening => opening.opens + '–' + opening.closes).join(', ') }) : null,
       el('label', {}, closed, 'Closed'));
   });
   const priceLabel = el('b', { text: '' });
@@ -240,17 +257,35 @@ function logoStep() {
   hex.addEventListener('input', () => setColour(hex.value));
   setColour(p.colour || '#F42E56');
   const next = cta('Next', () => go(5), !!p.logo);
+  // Removing the background is the default; the restaurant can keep its original.
+  const keepBox = el('input', { type: 'checkbox' });
+  keepBox.checked = !state.logoChoice || p.logo === state.logoChoice.clean;
+  const keep = el('label', { class: 'note' }, keepBox, ' Remove background');
+  keep.hidden = !state.logoChoice;
+  keepBox.addEventListener('change', () => {
+    p.logo = keepBox.checked ? state.logoChoice.clean : state.logoChoice.original;
+    box.replaceChildren(el('img', { src: publicUrl(p.logo), alt: '' }));
+  });
   picker.addEventListener('change', async () => {
     const file = picker.files[0];
     if (!file) return;
     error.textContent = '';
     box.textContent = 'Uploading…';
     try {
-      const { canvas, blob } = await resized(file, 800, 'image/png');
-      p.logo = await upload(blob, 'png');
-      state.previews[p.logo] = URL.createObjectURL(blob);
+      const { canvas, blob } = await resized(file, 1600, 'image/png');
+      const original = await upload(blob, 'png');
+      const cleaned = await cleanLogo(original);
+      if (cleaned.problem) {
+        box.textContent = 'Tap to add your logo';
+        error.textContent = cleaned.message;
+        return;
+      }
+      p.logo = cleaned.path;
+      state.logoChoice = cleaned.path === original ? null : { clean: cleaned.path, original };
       setColour(logoColour(canvas));
-      box.replaceChildren(el('img', { src: state.previews[p.logo], alt: '' }));
+      box.replaceChildren(el('img', { src: publicUrl(p.logo), alt: '' }));
+      keep.hidden = !state.logoChoice;
+      keepBox.checked = true;
       next.firstChild.disabled = false;
     } catch {
       box.textContent = 'Tap to add your logo';
@@ -258,8 +293,8 @@ function logoStep() {
     }
   });
   show(back(), progress(2),
-    el('h2', { text: 'Your logo' }), el('p', { class: 'sub', text: 'It replaces your name at the top of your page.' }),
-    box, picker, error,
+    el('h2', { text: 'Your logo' }), el('p', { class: 'sub', text: 'It replaces your name at the top of your page. Use it on a white or plain background, at least 600 pixels wide. We remove the background.' }),
+    box, picker, keep, error,
     el('h3', { text: 'Your colour', style: 'font-size:17px;font-weight:800;margin:20px 0 0' }),
     el('p', { class: 'sub', text: 'Taken from your logo. Change it if you like.' }),
     el('div', { class: 'swatches' }, colour, hex),

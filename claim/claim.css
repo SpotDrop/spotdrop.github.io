@@ -17,6 +17,8 @@ label.field input, label.field select { width: 100%; border: 0; font: inherit; f
 .code { letter-spacing: 8px; font-size: 24px !important; font-weight: 800; text-align: center; }
 .days { margin-bottom: 10px; }
 .day { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.day { flex-wrap: wrap; }
+.day small { order: 1; width: 100%; padding-left: 50px; color: var(--muted); font-size: 13px; }
 .day b { width: 42px; font-weight: 600; }
 .day select { font: inherit; font-size: 15px; border: 1.5px solid var(--line); border-radius: 8px; padding: 4px; background: var(--card); color: var(--fg); }
 .day label { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
